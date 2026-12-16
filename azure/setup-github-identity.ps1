@@ -14,13 +14,18 @@
     The GitHub repository that will deploy, as owner/name.
 .PARAMETER AppName
     The same AppName given to setup-azure.ps1.
+.PARAMETER SubjectRepo
+    How GitHub names the repository in its login token, if it differs from GitHubRepo.
+    Newer repositories use IDs, e.g. owner@123/name@456: copy it from the
+    "subject claim" line of the failed "Log in to Azure" step.
 .PARAMETER Branch
     The branch whose pushes build and push the image.
 #>
 param(
     [Parameter(Mandatory = $true)][string]$GitHubRepo,
     [string]$AppName = "multienv",
-    [string]$Branch = "main"
+    [string]$Branch = "main",
+    [string]$SubjectRepo = $GitHubRepo
 )
 
 $ErrorActionPreference = "Stop"
@@ -80,9 +85,9 @@ foreach ($webApp in @($devApp, $stagingApp)) {
 
 # Trust GitHub's OIDC tokens for: pushes to the branch (build job) and the dev/staging environments (deploy jobs).
 $subjects = [ordered]@{
-    "github-branch-$Branch" = "repo:$($GitHubRepo):ref:refs/heads/$Branch"
-    "github-env-dev"        = "repo:$($GitHubRepo):environment:dev"
-    "github-env-staging"    = "repo:$($GitHubRepo):environment:staging"
+    "github-branch-$Branch" = "repo:$($SubjectRepo):ref:refs/heads/$Branch"
+    "github-env-dev"        = "repo:$($SubjectRepo):environment:dev"
+    "github-env-staging"    = "repo:$($SubjectRepo):environment:staging"
 }
 $existing = Invoke-Az ad app federated-credential list --id $appId --query "[].name" -o tsv
 $tempFile = Join-Path ([IO.Path]::GetTempPath()) "federated-credential.json"
