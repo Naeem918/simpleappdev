@@ -36,6 +36,8 @@ function Invoke-Az {
 }
 
 function Add-RoleAssignment($PrincipalId, $Role, $Scope) {
+    # Failures are expected while the identity propagates: keep Windows PowerShell 5.1 from treating az's stderr as fatal.
+    $ErrorActionPreference = "Continue"
     for ($i = 1; $i -le 10; $i++) {
         & az role assignment create --assignee-object-id $PrincipalId --assignee-principal-type ServicePrincipal `
             --role $Role --scope $Scope --output none 2>$null
@@ -64,7 +66,9 @@ Write-Host "Creating the identity GitHub Actions deploys with..."
 $displayName = "github-$AppName-deploy"
 $appId = Invoke-Az ad app list --display-name $displayName --query "[0].appId" -o tsv
 if (-not $appId) { $appId = Invoke-Az ad app create --display-name $displayName --query appId -o tsv }
+$ErrorActionPreference = "Continue"   # "not found" on stderr is expected here
 $spId = & az ad sp show --id $appId --query id -o tsv 2>$null
+$ErrorActionPreference = "Stop"
 if (-not $spId) { $spId = Invoke-Az ad sp create --id $appId --query id -o tsv }
 
 # GitHub may push images to the registry and deploy to the two web apps, nothing else.
