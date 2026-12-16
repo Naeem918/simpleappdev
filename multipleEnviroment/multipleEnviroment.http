@@ -1,0 +1,6 @@
+@multipleEnviroment_HostAddress = http://localhost:5194
+
+GET {{multipleEnviroment_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
